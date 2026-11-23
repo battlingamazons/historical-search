@@ -207,7 +207,9 @@ jobs:
           # Fail loudly rather than silently publishing an empty artifact: a
           # green run with nothing to install is the worst outcome here.
           if-no-files-found: error
-          retention-days: 30
+          # Tagged builds are published to the release within the same run, so
+          # these only need to outlive that. Short keeps Actions storage small.
+          retention-days: 1
 
   release:
     name: Publish a release
