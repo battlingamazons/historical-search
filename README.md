@@ -71,12 +71,14 @@ row under its column headings, with the file, sheet and row number it came from.
 
 ## Getting a build
 
-Every push builds installers for Windows, Linux and macOS on GitHub. To get one:
+Every push builds installers for Windows and Linux on GitHub. To get one:
 
 1. Open the **Actions** tab, choose the most recent **Build and test** run.
 2. Download the artifact — `historical-search-Windows` (an `.msi` and an
-   `.exe` installer) `historical-search-Linux` (a `.deb` and an `.AppImage`) or
-   `historical-search-macOS` (a `.tar.gz` of the app).
+   `.exe` installer) or `historical-search-Linux` (a `.deb` and an `.AppImage`).
+
+GitHub does not build the Mac app; build it on a Mac with
+`npm run tauri build -- --bundles app` from `native/historical-search`.
 
 A build can also be started by hand from the Actions tab with **Run workflow**,
 without pushing anything. Tagging a commit `v1.2.3` additionally publishes the

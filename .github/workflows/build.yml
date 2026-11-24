@@ -1,7 +1,8 @@
 name: Build and test
 
 # This app is written on a Mac but runs on Windows, and also builds for Linux.
-# Each runner compiles it natively here -- no cross-compiling -- so a mistake
+# The Mac build is made by hand on a Mac, not here: macOS runners cost about
+# ten times as much as Linux ones. Each runner compiles it natively here -- no cross-compiling -- so a mistake
 # that only shows up on one platform is caught in a few minutes rather than on
 # a user's machine.
 #
@@ -22,30 +23,17 @@ jobs:
     name: ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
     strategy:
-      # Don't cancel the Windows build because macOS failed, or the reverse --
+      # Don't cancel the Windows build because Linux failed, or the reverse --
       # the difference between the two is the entire point of this workflow.
       fail-fast: false
-      # macOS runners count ten times against the minutes of a private
-      # repository, so the Mac build runs only for main and for tagged
-      # releases. Branches, pull requests and manual runs elsewhere build
-      # Windows and Linux only -- Windows being the platform this app is
-      # actually used on.
-      #
-      # Deliberately not "dmg". Building one runs bundle_dmg.sh, which
-      # drives Finder through AppleScript and fails on a machine with no
-      # desktop session -- it fails locally in a sandbox for the same
-      # reason. The .app is the same application; it is tarred below so
-      # the executable bits survive the download.
-      #
       # Linux is pinned to 22.04, not "latest": an AppImage bundles nothing
       # of the system C library, so it runs on distributions no older than
       # the one that built it. Building on the older release keeps it usable
       # on the widest range.
       matrix:
-        include: ${{ fromJSON(
-          (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-          && '[{"os":"windows-latest","label":"Windows","bundles":"msi,nsis"},{"os":"ubuntu-22.04","label":"Linux","bundles":"deb,appimage"},{"os":"macos-latest","label":"macOS","bundles":"app"}]'
-          || '[{"os":"windows-latest","label":"Windows","bundles":"msi,nsis"},{"os":"ubuntu-22.04","label":"Linux","bundles":"deb,appimage"}]') }}
+        include:
+          - { os: windows-latest, label: Windows, bundles: "msi,nsis" }
+          - { os: ubuntu-22.04, label: Linux, bundles: "deb,appimage" }
 
     steps:
       - uses: actions/checkout@v5
@@ -73,9 +61,6 @@ jobs:
       - name: Install Tesseract (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get install -y tesseract-ocr
-      - name: Install Tesseract (macOS)
-        if: runner.os == 'macOS'
-        run: brew install tesseract
       # On Windows the same step also copies it into the folder the installer
       # packs, so the user's computer needs nothing installed.
       # Built from source with vcpkg, which takes twenty minutes the first
@@ -190,12 +175,6 @@ jobs:
           find "$bundle" -type f \( -name '*.msi' -o -name '*.exe' \
             -o -name '*.deb' -o -name '*.AppImage' \) \
             -exec cp {} dist/ \;
-          # A .app is a folder, and an artifact zip would strip the executable
-          # bit on the way through, leaving something that downloads but will
-          # not open. Tarring it keeps the permissions intact.
-          if [ -d "$bundle/macos" ]; then
-            ( cd "$bundle/macos" && tar -czf "$GITHUB_WORKSPACE/dist/historical-search-macos.tar.gz" *.app )
-          fi
           echo "Ready to upload:"
           ls -la dist
 
